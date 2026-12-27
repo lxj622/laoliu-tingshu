@@ -35,9 +35,15 @@
         <activity android:name=".CustomSourcesActivity" android:exported="false" />
         <activity android:name=".OpdsActivity" android:exported="false" />
         <activity android:name=".ChapterListActivity" android:exported="false" />
+        <activity android:name=".AudioListActivity" android:exported="false" />
+        <activity android:name=".AudioPlayerActivity" android:exported="false" android:launchMode="singleTop" />
 
         <service
             android:name=".ReadService"
+            android:exported="false"
+            android:foregroundServiceType="mediaPlayback" />
+        <service
+            android:name=".AudioService"
             android:exported="false"
             android:foregroundServiceType="mediaPlayback" />
     </application>
