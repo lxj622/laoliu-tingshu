@@ -337,6 +337,7 @@ class MainActivity : Activity() {
 
         val g1 = group()
         downloadsRow = row(g1, "下载管理") { startActivity(Intent(this, DownloadsActivity::class.java)) }
+        row(g1, "本地有声书", "MP3 / M4A") { startActivity(Intent(this, AudioListActivity::class.java)) }
         row(g1, "导入 TXT") { pickTxt() }
         row(g1, "自定义书源", "OPDS / 网址") { startActivity(Intent(this, CustomSourcesActivity::class.java)) }
         col.addView(g1, margins(0, 14))
@@ -397,7 +398,7 @@ class MainActivity : Activity() {
     private fun showAbout() {
         AlertDialog.Builder(this)
             .setTitle("老刘听书")
-            .setMessage("免费开源的听书小工具，没有广告。\n\n书源：中华古籍文库、古登堡计划、维基文库，只收公版或自由授权的书。\n声音：手机自带的文字转语音引擎（谷歌语音或开源 sherpa-onnx）。\n\n导入的 TXT 请使用您有权使用的书。")
+            .setMessage("免费开源的听书小工具，没有广告。\n\n书源：中华古籍文库、古登堡计划、维基文库，只收公版或自由授权的书。\n声音：手机自带的文字转语音引擎（谷歌语音或开源 sherpa-onnx）。\n本地有声书：播放您手机里自己的音频文件。\n\n导入的 TXT 和音频请使用您有权使用的内容。")
             .setPositiveButton("好", null)
             .show()
     }
@@ -409,7 +410,11 @@ class MainActivity : Activity() {
             setPadding(dp(12), dp(8), dp(12), dp(8))
             setBackgroundColor(Color.WHITE)
             isClickable = true
-            setOnClickListener { ReadService.book?.let { b -> openBook(b) } }
+            setOnClickListener {
+                if (miniIsAudio()) AudioService.book?.let { b ->
+                    startActivity(Intent(this@MainActivity, AudioPlayerActivity::class.java).putExtra("id", b.id))
+                } else ReadService.book?.let { b -> openBook(b) }
+            }
         }
         val miniCover = TextView(this).apply {
             text = "听"; setTextColor(Color.WHITE); gravity = Gravity.CENTER; typeface = Typeface.DEFAULT_BOLD
@@ -425,6 +430,11 @@ class MainActivity : Activity() {
             textSize = 17f; setTextColor(Color.WHITE); gravity = Gravity.CENTER
             background = pressable(C.green, 20)
             setOnClickListener {
+                if (miniIsAudio()) {
+                    if (AudioService.playing) AudioService.pause(this@MainActivity)
+                    else AudioService.send(this@MainActivity, AudioService.ACTION_PLAY)
+                    return@setOnClickListener
+                }
                 val b = ReadService.book ?: return@setOnClickListener
                 if (ReadService.playing) ReadService.pause(this@MainActivity)
                 else ReadService.play(this@MainActivity, b, ReadService.paragraphs, ReadService.index)
@@ -434,7 +444,19 @@ class MainActivity : Activity() {
         return mini
     }
 
+    /** 小播放条显示有声书还是朗读：正在放的优先，其次最近用的有声书。 */
+    private fun miniIsAudio(): Boolean =
+        AudioService.book != null && (AudioService.playing || !ReadService.playing)
+
     private fun updateMini() {
+        if (miniIsAudio()) {
+            val ab = AudioService.book!!
+            mini.gone(false)
+            miniTitle.text = ab.name
+            miniSub.text = (if (AudioService.playing) "正在听 · " else "已暂停 · ") + "第 ${AudioService.index + 1}/${ab.tracks.size} 集"
+            miniBtn.text = if (AudioService.playing) "❚❚" else "▶"
+            return
+        }
         val b = ReadService.book
         if (b == null || !b.exists() || ReadService.paragraphs.isEmpty()) { mini.gone(true); return }
         mini.gone(false)
@@ -456,6 +478,7 @@ class MainActivity : Activity() {
     override fun onResume() {
         super.onResume()
         ReadService.listener = { runOnUiThread { updateMini() } }
+        AudioService.listener = { runOnUiThread { updateMini() } }
         Downloads.listeners.add(onDownloads)
         updateMini()
         showTab(tab)
@@ -464,6 +487,7 @@ class MainActivity : Activity() {
     override fun onPause() {
         super.onPause()
         ReadService.listener = null
+        AudioService.listener = null
         Downloads.listeners.remove(onDownloads)
     }
 

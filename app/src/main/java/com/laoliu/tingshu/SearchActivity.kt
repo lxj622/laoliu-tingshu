@@ -23,6 +23,7 @@ class SearchActivity : Activity() {
     private lateinit var gutenberg: RadioButton
     private lateinit var jic: RadioButton
 
+    @android.annotation.SuppressLint("ResourceType")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         title = "找公版书"

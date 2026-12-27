@@ -50,6 +50,7 @@ class ReadService : Service() {
         }
 
         fun play(ctx: Context, b: File, paras: List<String>, from: Int) {
+            if (AudioService.playing) AudioService.pause(ctx)
             book = b; paragraphs = paras; index = from.coerceIn(0, (paras.size - 1).coerceAtLeast(0))
             val i = Intent(ctx, ReadService::class.java).setAction(ACTION_PLAY)
             if (Build.VERSION.SDK_INT >= 26) ctx.startForegroundService(i) else ctx.startService(i)
